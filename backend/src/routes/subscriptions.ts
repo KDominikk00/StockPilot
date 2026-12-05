@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { db } from "../db/client";
+import { userFromRequest } from "../auth/session";
 
 interface SubscriptionBody {
   deviceToken?: string;
@@ -25,11 +26,11 @@ export function registerSubscriptionRoutes(app: FastifyInstance): void {
       (db.prepare("INSERT INTO device_subscriptions (device_token) VALUES (?)").run(deviceToken)
         .lastInsertRowid as number);
 
-    if (existing) {
-      db.prepare(
-        "UPDATE device_subscriptions SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
-      ).run(subscriptionId);
-    }
+    // Link the device to the signed-in account (or unlink it after sign-out).
+    const userId = userFromRequest(request)?.id ?? null;
+    db.prepare(
+      "UPDATE device_subscriptions SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), user_id = ? WHERE id = ?"
+    ).run(userId, subscriptionId);
 
     db.prepare("DELETE FROM device_subscription_tickers WHERE device_subscription_id = ?").run(subscriptionId);
 

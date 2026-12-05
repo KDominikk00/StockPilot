@@ -73,3 +73,85 @@ CREATE TABLE IF NOT EXISTS unmatched_log (
   external_id TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
+
+-- Accounts --------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  uuid TEXT NOT NULL UNIQUE,              -- sent to StoreKit as appAccountToken
+  apple_sub TEXT NOT NULL UNIQUE,         -- Sign in with Apple subject ("dev:<name>" for the dev login)
+  email TEXT,
+  free_summaries_used INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  last_used_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS user_watchlist (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ticker TEXT NOT NULL,
+  is_muted INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, ticker)
+);
+
+CREATE TABLE IF NOT EXISTS user_reads (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  external_id TEXT NOT NULL,
+  read_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (user_id, external_id)
+);
+
+CREATE TABLE IF NOT EXISTS entitlements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  original_transaction_id TEXT NOT NULL UNIQUE,
+  product_id TEXT NOT NULL,
+  expires_at TEXT,
+  status TEXT NOT NULL,                   -- active | expired | revoked
+  environment TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_entitlements_user ON entitlements(user_id);
+
+-- AI ----------------------------------------------------------------------
+
+-- Generated once per filing and shared by every user.
+CREATE TABLE IF NOT EXISTS announcement_ai (
+  announcement_id INTEGER PRIMARY KEY REFERENCES announcements(id),
+  body_text TEXT,
+  result_json TEXT,
+  model TEXT,
+  error TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+-- Filings a free user has spent one of the 3 trial summaries on.
+CREATE TABLE IF NOT EXISTS summary_unlocks (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  announcement_id INTEGER NOT NULL REFERENCES announcements(id),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (user_id, announcement_id)
+);
+
+-- Email -------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS email_prefs (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  daily INTEGER NOT NULL DEFAULT 0,
+  weekly INTEGER NOT NULL DEFAULT 0,
+  unsubscribe_token TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS digests (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  week TEXT NOT NULL,                     -- Monday of the covered week, YYYY-MM-DD
+  body_json TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (user_id, week)
+);

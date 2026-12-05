@@ -8,14 +8,19 @@
     "build": "tsc -p . && cp src/db/schema.sql dist/db/schema.sql",
     "start": "node dist/scripts/seedCompanies.js && node dist/index.js",
     "seed": "tsx src/scripts/seedCompanies.ts",
-    "poll:espi": "tsx src/scripts/pollEspiOnce.ts"
+    "poll:espi": "tsx src/scripts/pollEspiOnce.ts",
+    "test": "node --import tsx --test \"src/tests/*.test.ts\"",
+    "digests": "tsx src/scripts/runDigests.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@apple/app-store-server-library": "^3.1.0",
     "cheerio": "^1.2.0",
     "dotenv": "^18.0.7",
     "fastify": "^4.28.1",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^3.0.3",
+    "resend": "^6.42.0",
     "rss-parser": "^3.13.0"
   },
   "devDependencies": {

@@ -2,6 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { db } from "../db/client";
 import { backfillCalendarIfEmpty } from "../sources/companyCalendarBackfill";
 import { backfillTickers } from "../db/backfillTickers";
+import { userFromRequest } from "../auth/session";
+import { isPro } from "../users";
+
+/** Dividend dates come from AI extraction, so they are part of Pro. */
+function includesDividends(request: Parameters<typeof userFromRequest>[0]): number {
+  const user = userFromRequest(request);
+  return user && isPro(user) ? 1 : 0;
+}
 
 interface CalendarQuery {
   tickers?: string;
@@ -25,7 +33,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
     await backfillTickers(tickerList, backfillCalendarIfEmpty);
 
     const placeholders = tickerList.map(() => "?").join(",");
-    const params: string[] = [...tickerList];
+    const params: (string | number)[] = [...tickerList, includesDividends(request)];
 
     let dateClause = "";
     if (from) {
@@ -43,7 +51,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
           `SELECT e.external_id, e.event_type, e.event_date, e.source_text, c.ticker
            FROM calendar_events e
            JOIN companies c ON c.id = e.company_id
-           WHERE c.ticker IN (${placeholders}) ${dateClause}
+           WHERE c.ticker IN (${placeholders}) AND (e.event_type = 'periodic_report' OR ? = 1) ${dateClause}
            ORDER BY e.event_date ASC`
         )
         .all(...params),
@@ -58,9 +66,9 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
         `SELECT e.external_id, e.event_type, e.event_date, e.source_text
          FROM calendar_events e
          JOIN companies c ON c.id = e.company_id
-         WHERE c.ticker = ?
+         WHERE c.ticker = ? AND (e.event_type = 'periodic_report' OR ? = 1)
          ORDER BY e.event_date ASC`
       )
-      .all(ticker.toUpperCase());
+      .all(ticker.toUpperCase(), includesDividends(request));
   });
 }

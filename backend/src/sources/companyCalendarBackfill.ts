@@ -10,7 +10,10 @@ const insertEvent = db.prepare(`
   VALUES (@companyId, @externalId, 'periodic_report', NULL, @eventDate, @sourceText)
 `);
 
-const countForCompany = db.prepare(`SELECT COUNT(*) as c FROM calendar_events WHERE company_id = ?`);
+// Dividend dates extracted by AI also live in calendar_events; only report dates count here.
+const countForCompany = db.prepare(
+  `SELECT COUNT(*) as c FROM calendar_events WHERE company_id = ? AND event_type = 'periodic_report'`
+);
 const hasAttempted = db.prepare(`SELECT 1 FROM calendar_backfill_attempts WHERE company_id = ?`);
 const recordAttempt = db.prepare(`INSERT OR IGNORE INTO calendar_backfill_attempts (company_id) VALUES (?)`);
 
