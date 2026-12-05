@@ -35,10 +35,13 @@ enum SyncService {
         let items = try await BackendAPI.fetchAnnouncements(tickers: watchedTickers)
         let existingIDs = Set(try context.fetch(FetchDescriptor<Announcement>()).map(\.externalID))
 
+        // Filings already read on another device of the same account arrive read.
+        let readElsewhere = await AccountSync.shared.knownReads()
+
         var newlyInserted: [Announcement] = []
         for item in items where !existingIDs.contains(item.external_id) {
             let publishedAt = isoFormatter.date(from: item.published_at) ?? .now
-            let isBackfilled = item.source == backfillSource
+            let isBackfilled = item.source == backfillSource || readElsewhere.contains(item.external_id)
             let announcement = Announcement(
                 externalID: item.external_id,
                 companyTicker: item.ticker,
@@ -85,7 +88,8 @@ enum SyncService {
                 companyTicker: item.ticker,
                 eventDate: eventDate,
                 reportType: item.source_text ?? item.event_type,
-                sourceText: item.source_text ?? ""
+                sourceText: item.source_text ?? "",
+                eventType: item.event_type
             )
             context.insert(event)
         }

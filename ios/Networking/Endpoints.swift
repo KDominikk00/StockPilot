@@ -1,7 +1,19 @@
 import Foundation
 
 enum BackendConfig {
-    static let baseURL = URL(string: "https://stockpilot-backend-6fq9.onrender.com")!
+    static let productionURL = URL(string: "https://stockpilot-backend-6fq9.onrender.com")!
+
+    /// Debug builds can point at a local backend: launch with STOCKPILOT_BACKEND_URL=http://localhost:3000
+    /// (e.g. `SIMCTL_CHILD_STOCKPILOT_BACKEND_URL=... xcrun simctl launch ...`, or the scheme's environment).
+    static let baseURL: URL = {
+        #if DEBUG
+        if let override = ProcessInfo.processInfo.environment["STOCKPILOT_BACKEND_URL"],
+           let url = URL(string: override) {
+            return url
+        }
+        #endif
+        return productionURL
+    }()
 }
 
 struct AnnouncementDTO: Decodable {
@@ -42,7 +54,7 @@ enum BackendAPI {
         guard !tickers.isEmpty else { return [] }
         var url = BackendConfig.baseURL.appendingPathComponent("v1/announcements")
         url = url.appending(queryItems: [URLQueryItem(name: "tickers", value: tickers.joined(separator: ","))])
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, _) = try await URLSession.shared.data(for: APIClient.authorized(URLRequest(url: url)))
         return try decoder.decode(AnnouncementsResponse.self, from: data).items
     }
 
@@ -50,7 +62,8 @@ enum BackendAPI {
         guard !tickers.isEmpty else { return [] }
         var url = BackendConfig.baseURL.appendingPathComponent("v1/calendar")
         url = url.appending(queryItems: [URLQueryItem(name: "tickers", value: tickers.joined(separator: ","))])
-        let (data, _) = try await URLSession.shared.data(from: url)
+        // Signed-in Pro users also get dividend dates extracted from filings.
+        let (data, _) = try await URLSession.shared.data(for: APIClient.authorized(URLRequest(url: url)))
         return try decoder.decode(CalendarResponse.self, from: data).items
     }
 
@@ -59,6 +72,6 @@ enum BackendAPI {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(SubscriptionRequestBody(deviceToken: deviceToken, tickers: tickers))
-        _ = try await URLSession.shared.data(for: request)
+        _ = try await URLSession.shared.data(for: APIClient.authorized(request))
     }
 }

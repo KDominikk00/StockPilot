@@ -1,0 +1,65 @@
+{
+  "identifier" : "4C1D2F7A",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_compatibilityTimeRate" : { "3" : 6 },
+    "_locale" : "pl",
+    "_storefront" : "POL",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21500001",
+      "localizations" : [
+        { "description" : "StockPilot Pro", "displayName" : "StockPilot Pro", "locale" : "pl" }
+      ],
+      "name" : "StockPilot Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "19.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6500000001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Podsumowania AI, kluczowe liczby, terminy dywidend i e-maile.",
+              "displayName" : "Pro miesięcznie",
+              "locale" : "pl"
+            }
+          ],
+          "productID" : "com.dominikkowalski.stockpilot.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Pro Monthly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "149.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6500000002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Podsumowania AI, kluczowe liczby, terminy dywidend i e-maile.",
+              "displayName" : "Pro rocznie",
+              "locale" : "pl"
+            }
+          ],
+          "productID" : "com.dominikkowalski.stockpilot.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Pro Yearly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 3, "minor" : 0 }
+}

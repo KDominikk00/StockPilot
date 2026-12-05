@@ -71,6 +71,7 @@ struct EarningsCalendarView: View {
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                     Text(event.reportType)
+                                        .foregroundStyle(event.isDividend ? Color.green : Color.primary)
                                 }
                             }
                         }
@@ -161,7 +162,10 @@ private struct MonthGrid: View {
         LazyVGrid(columns: columns, spacing: 8) {
             ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                 if let day {
-                    let hasEvents = !(eventsByDay[calendar.startOfDay(for: day)]?.isEmpty ?? true)
+                    let dayEvents = eventsByDay[calendar.startOfDay(for: day)] ?? []
+                    let hasEvents = !dayEvents.isEmpty
+                    // Report dates are red; days with only dividend dates (Pro) are green.
+                    let dotColor = dayEvents.allSatisfy(\.isDividend) ? Color.green : Color.accentColor
                     let isToday = calendar.isDateInToday(day)
                     VStack(spacing: 2) {
                         Text("\(calendar.component(.day, from: day))")
@@ -170,7 +174,7 @@ private struct MonthGrid: View {
                             .frame(width: 24, height: 24)
                             .background(Circle().fill(isToday ? Color.accentColor : .clear))
                         Circle()
-                            .fill(hasEvents ? Color.accentColor : .clear)
+                            .fill(hasEvents ? dotColor : .clear)
                             .frame(width: 5, height: 5)
                     }
                     .frame(maxWidth: .infinity, minHeight: 32)

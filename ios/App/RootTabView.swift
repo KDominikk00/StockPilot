@@ -17,6 +17,14 @@ struct RootTabView: View {
         return allAnnouncements.filter { !$0.isRead && (($0.companyTicker).map(watchedTickers.contains) ?? false) }.count
     }
 
+    private var watchlistKey: [String] {
+        watchedCompanies.map { "\($0.ticker):\($0.isMuted)" }
+    }
+
+    private var readCount: Int {
+        allAnnouncements.lazy.filter(\.isRead).count
+    }
+
     private enum AppTab: Hashable {
         case today, announcements, calendar
     }
@@ -53,6 +61,13 @@ struct RootTabView: View {
         .onChange(of: watchedCompanies) { _, _ in
             uploadSubscription()
             syncWatchedCompanies()
+        }
+        // Account sync: mute flags don't change the array, so watch a key that includes them.
+        .onChange(of: watchlistKey) { _, _ in
+            Task { await AccountSync.shared.pushWatchlist() }
+        }
+        .onChange(of: readCount) { _, _ in
+            Task { await AccountSync.shared.pushReads() }
         }
     }
 

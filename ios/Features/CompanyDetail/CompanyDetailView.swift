@@ -6,6 +6,7 @@ struct CompanyDetailView: View {
 
     @Environment(\.modelContext) private var modelContext
     @State private var reader: ReaderLink?
+    @State private var summaryItem: Announcement?
     @State private var announcements: [Announcement] = []
     @State private var events: [CalendarEvent] = []
     @State private var showAllAnnouncements = false
@@ -64,13 +65,11 @@ struct CompanyDetailView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(visibleAnnouncements) { item in
-                        Button {
-                            item.isRead = true
-                            reader = ReaderLink(string: item.url)
-                        } label: {
-                            AnnouncementRow(item: item)
-                        }
-                        .buttonStyle(.plain)
+                        FilingListRow(
+                            item: item,
+                            open: { openFiling(item, reader: &reader) },
+                            summarize: { summaryItem = item }
+                        )
                     }
                     if announcements.count > Self.collapsedCount {
                         Button(showAllAnnouncements ? "Pokaż mniej" : "Pokaż więcej") {
@@ -88,6 +87,7 @@ struct CompanyDetailView: View {
                     ForEach(visibleEvents) { event in
                         VStack(alignment: .leading) {
                             Text(event.reportType)
+                                .foregroundStyle(event.isDividend ? Color.green : Color.primary)
                             Text(event.eventDate.polishDate)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -103,6 +103,7 @@ struct CompanyDetailView: View {
         }
         .navigationTitle(company.ticker)
         .readerSheet(item: $reader)
+        .aiSummarySheet(item: $summaryItem)
         .task {
             let ticker = company.ticker
             let announcementDescriptor = FetchDescriptor<Announcement>(

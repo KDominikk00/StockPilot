@@ -14,6 +14,8 @@ struct StockPilotApp: App {
             fatalError("Nie udało się zainicjalizować SwiftData: \(error)")
         }
         CompanySeeder.seedIfNeeded(context: modelContainer.mainContext)
+        AccountSync.shared.context = modelContainer.mainContext
+        StoreService.shared.startObservingTransactions()
     }
 
     var body: some Scene {
@@ -24,6 +26,12 @@ struct StockPilotApp: App {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
                 BackgroundRefreshManager.shared.scheduleNext()
+            }
+            if newPhase == .active {
+                Task {
+                    await AuthService.shared.restore()
+                    await AccountSync.shared.pull()
+                }
             }
         }
     }

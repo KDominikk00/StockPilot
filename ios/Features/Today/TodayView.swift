@@ -16,6 +16,10 @@ struct TodayView: View {
     private var allEvents: [CalendarEvent]
 
     @State private var reader: ReaderLink?
+    @State private var summaryItem: Announcement?
+    @State private var showingAccount = false
+    @State private var auth = AuthService.shared
+    @State private var digest: WeeklyDigest?
     @State private var showingSearch = false
     @State private var syncError: String?
     @State private var lastSync: Date?
@@ -92,6 +96,9 @@ struct TodayView: View {
                 }
             } else {
                 summarySection
+                if let digest, auth.isPro {
+                    digestSection(digest)
+                }
                 highlightsSection
                 upcomingSection
                 companiesSection
@@ -102,6 +109,13 @@ struct TodayView: View {
             CompanyDetailView(company: company)
         }
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    showingAccount = true
+                } label: {
+                    Label("Konto", systemImage: auth.isSignedIn ? "person.crop.circle.fill" : "person.crop.circle")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showingSearch = true
@@ -113,7 +127,11 @@ struct TodayView: View {
         .sheet(isPresented: $showingSearch) {
             CompanySearchView()
         }
+        .sheet(isPresented: $showingAccount) {
+            AccountView()
+        }
         .readerSheet(item: $reader)
+        .aiSummarySheet(item: $summaryItem)
         .refreshable { await sync() }
         .task { await syncIfStale() }
         .onChange(of: scenePhase) { _, phase in
@@ -145,9 +163,31 @@ struct TodayView: View {
             )
             try await SyncService.syncCalendarEvents(context: modelContext, watchedTickers: tickers)
             syncError = nil
+            await loadDigest()
         } catch {
             // Automatic syncs fail quietly (the backend may be waking up); only a manual pull reports.
             if showsError { syncError = error.localizedDescription }
+        }
+    }
+
+    private func loadDigest() async {
+        guard auth.isPro else { digest = nil; return }
+        digest = (try? await APIClient.send("GET", "v1/me/digest", as: DigestResponse.self))?.digest
+    }
+
+    /// Pro: the AI recap of the watchlist's week, written on Saturday mornings.
+    private func digestSection(_ digest: WeeklyDigest) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(digest.recap)
+                    .font(.subheadline)
+                Text("Podsumowanie AI · \(digest.weekLabel)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 2)
+        } header: {
+            Label("Twój tydzień", systemImage: "sparkles")
         }
     }
 
@@ -175,13 +215,12 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(highlights) { item in
-                    Button {
-                        item.isRead = true
-                        reader = ReaderLink(string: item.url)
-                    } label: {
-                        AnnouncementRow(item: item, showsTicker: true)
-                    }
-                    .buttonStyle(.plain)
+                    FilingListRow(
+                        item: item,
+                        showsTicker: true,
+                        open: { openFiling(item, reader: &reader) },
+                        summarize: { summaryItem = item }
+                    )
                 }
             }
             Button("Wszystkie komunikaty", action: showAnnouncements)

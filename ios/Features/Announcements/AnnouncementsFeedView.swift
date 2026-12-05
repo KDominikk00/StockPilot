@@ -6,6 +6,7 @@ struct AnnouncementsFeedView: View {
 
     @Environment(\.modelContext) private var modelContext
     @State private var reader: ReaderLink?
+    @State private var summaryItem: Announcement?
 
     @Query(sort: \Announcement.publishedAt, order: .reverse)
     private var allAnnouncements: [Announcement]
@@ -40,18 +41,18 @@ struct AnnouncementsFeedView: View {
                 )
             } else {
                 ForEach(feed) { item in
-                    Button {
-                        item.isRead = true
-                        reader = ReaderLink(string: item.url)
-                    } label: {
-                        AnnouncementRow(item: item, showsTicker: true)
-                    }
-                    .buttonStyle(.plain)
+                    FilingListRow(
+                        item: item,
+                        showsTicker: true,
+                        open: { openFiling(item, reader: &reader) },
+                        summarize: { summaryItem = item }
+                    )
                 }
             }
         }
         .navigationTitle("Komunikaty")
         .readerSheet(item: $reader)
+        .aiSummarySheet(item: $summaryItem)
         .refreshable {
             do {
                 try await SyncService.syncAnnouncements(

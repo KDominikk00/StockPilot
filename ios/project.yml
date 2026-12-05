@@ -16,9 +16,20 @@ targets:
       - path: Networking
       - path: Notifications
       - path: Features
+      - path: Account
+      - path: StockPilot.storekit
+        buildPhase: none
       - path: Resources
         buildPhase: resources
       - path: Assets.xcassets
+    # Sign in with Apple needs a paid developer account. When there is one: add the entitlement below
+    # and append SIGN_IN_WITH_APPLE to SWIFT_ACTIVE_COMPILATION_CONDITIONS.
+    #   entitlements:
+    #     path: Generated/StockPilot.entitlements
+    #     properties:
+    #       com.apple.developer.applesignin: [Default]
+    scheme:
+      storeKitConfiguration: StockPilot.storekit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dominikkowalski.stockpilot
