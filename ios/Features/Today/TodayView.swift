@@ -109,11 +109,13 @@ struct TodayView: View {
             CompanyDetailView(company: company)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    showingAccount = true
-                } label: {
-                    Label("Konto", systemImage: auth.isSignedIn ? "person.crop.circle.fill" : "person.crop.circle")
+            if FeatureFlags.accounts {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showingAccount = true
+                    } label: {
+                        Label("Konto", systemImage: auth.isSignedIn ? "person.crop.circle.fill" : "person.crop.circle")
+                    }
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {

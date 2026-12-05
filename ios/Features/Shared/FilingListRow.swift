@@ -17,6 +17,7 @@ struct FilingListRow: View {
             }
             .buttonStyle(.plain)
 
+            if FeatureFlags.accounts {
             Button(action: summarize) {
                 Image(systemName: "sparkles")
                     .font(.body)
@@ -25,6 +26,7 @@ struct FilingListRow: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Podsumowanie AI")
+            }
         }
     }
 }
